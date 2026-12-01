@@ -211,11 +211,16 @@ class EzbeqDevice(WebSocketPollingDevice):
             self.push_update()
 
     # -- lifecycle -----------------------------------------------------
+    async def connect(self) -> bool:
+        async with self._connect_lock:
+            return await super().connect()
+
     async def disconnect(self, stop_polling: bool | None = None) -> None:
-        await super().disconnect(stop_polling=stop_polling)
-        if stop_polling:
-            await self._client.close()
-            self._state = STATE_UNAVAILABLE
+        async with self._connect_lock:
+            await super().disconnect(stop_polling=stop_polling)
+            if stop_polling:
+                await self._client.close()
+                self._state = STATE_UNAVAILABLE
 
     @staticmethod
     def slot_loaded_text(slot: dict | None) -> str:
